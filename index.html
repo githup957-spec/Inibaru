@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kontrol Device</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #0a0a0f;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(80, 60, 120, 0.25) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(30, 60, 100, 0.2) 0%, transparent 60%);
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    gap: 20px;
+    color: #e2e2e8;
+  }
+
+  .header { text-align: center; margin-bottom: 8px; }
+  .header h1 {
+    font-size: 1.3rem; font-weight: 500;
+    letter-spacing: 0.08em; color: #c4b8d8; text-transform: uppercase;
+  }
+  .header p { font-size: 0.75rem; color: #6b6880; margin-top: 4px; letter-spacing: 0.04em; }
+
+  .status-bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .status-pill {
+    padding: 4px 12px; border-radius: 999px; font-size: 0.7rem; font-weight: 500;
+    letter-spacing: 0.05em; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    color: #7a7490; transition: all 0.3s ease;
+  }
+  .status-pill.active { color: #a8d8a8; border-color: rgba(168,216,168,0.25); background: rgba(168,216,168,0.06); }
+  .status-pill.error  { color: #e8a8a8; border-color: rgba(232,168,168,0.25); background: rgba(232,168,168,0.06); }
+
+  .card {
+    width: 100%; max-width: 360px;
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px; padding: 24px 20px;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+
+  .card-label {
+    font-size: 0.65rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: #504c60; margin-bottom: -8px;
+  }
+
+  .loc-block { display: flex; flex-direction: column; gap: 8px; }
+  .loc-text { font-size: 0.72rem; color: #6b6880; line-height: 1.6; min-height: 40px; }
+  .loc-text span { color: #9890b0; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); border-radius: 1px; }
+
+  .control-row { display: flex; align-items: center; gap: 10px; }
+  .control-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+  }
+  .control-label { flex: 1; font-size: 0.82rem; color: #a09ab8; font-weight: 400; }
+  .btn-pair { display: flex; gap: 6px; }
+
+  .btn {
+    padding: 7px 14px; border-radius: 10px; font-size: 0.72rem; font-weight: 500;
+    letter-spacing: 0.04em; border: 1px solid transparent; cursor: pointer;
+    transition: all 0.2s ease; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    position: relative; overflow: hidden;
+  }
+  .btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(255,255,255,0.04); opacity: 0; transition: opacity 0.15s;
+  }
+  .btn:hover::before { opacity: 1; }
+  .btn:active { transform: scale(0.96); }
+
+  .btn-on {
+    background: rgba(140,120,200,0.12); border-color: rgba(140,120,200,0.22);
+    color: #b8a8dc; box-shadow: 0 0 12px rgba(140,120,200,0.06);
+  }
+  .btn-on:hover { background: rgba(140,120,200,0.18); border-color: rgba(140,120,200,0.32); }
+  .btn-on.active-state {
+    background: rgba(140,120,200,0.22); border-color: rgba(168,148,220,0.4);
+    color: #ccc0ee; box-shadow: 0 0 16px rgba(140,120,200,0.15);
+    animation: pulse-ring 2s infinite;
+  }
+
+  .btn-off {
+    background: rgba(60,55,75,0.25); border-color: rgba(255,255,255,0.07); color: #5a5570;
+  }
+  .btn-off:hover { background: rgba(80,70,100,0.2); border-color: rgba(255,255,255,0.1); color: #7a7090; }
+  .btn-off.active-state { background: rgba(180,100,100,0.1); border-color: rgba(180,100,100,0.2); color: #c09090; }
+
+  .btn-loc {
+    width: 100%; padding: 10px; border-radius: 12px; font-size: 0.78rem;
+    font-weight: 500; letter-spacing: 0.05em;
+    background: rgba(100,140,200,0.1); border: 1px solid rgba(100,140,200,0.2);
+    color: #90b0d8; cursor: pointer; transition: all 0.2s ease;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .btn-loc:hover { background: rgba(100,140,200,0.16); border-color: rgba(100,140,200,0.3); }
+  .btn-loc:active { transform: scale(0.98); }
+
+  /* ── KAMERA ── */
+  .kamera-block { display: flex; flex-direction: column; gap: 12px; }
+
+  /* Preview video */
+  #videoPreview {
+    width: 100%; aspect-ratio: 4/3; border-radius: 14px;
+    background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.07);
+    object-fit: cover; display: none;
+  }
+  #videoPreview.aktif { display: block; }
+
+  /* Canvas hidden untuk capture */
+  #snapCanvas { display: none; }
+
+  /* Tombol kamera */
+  .btn-kamera-row { display: flex; gap: 8px; }
+  .btn-cam {
+    flex: 1; padding: 10px 8px; border-radius: 12px; font-size: 0.75rem;
+    font-weight: 500; letter-spacing: 0.04em; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.2s ease;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .btn-cam:active { transform: scale(0.97); }
+
+  .btn-cam-buka {
+    background: rgba(80,160,120,0.1); border-color: rgba(80,160,120,0.22); color: #88c8a8;
+  }
+  .btn-cam-buka:hover { background: rgba(80,160,120,0.17); border-color: rgba(80,160,120,0.32); }
+
+  .btn-cam-foto {
+    background: rgba(200,160,80,0.1); border-color: rgba(200,160,80,0.22); color: #d8c080;
+  }
+  .btn-cam-foto:hover { background: rgba(200,160,80,0.17); border-color: rgba(200,160,80,0.32); }
+  .btn-cam-foto:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .btn-cam-tutup {
+    background: rgba(160,80,80,0.1); border-color: rgba(160,80,80,0.2); color: #c89090;
+  }
+  .btn-cam-tutup:hover { background: rgba(160,80,80,0.17); }
+
+  /* Hasil foto */
+  .foto-hasil {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .foto-hasil-label {
+    font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #504c60;
+  }
+  .foto-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .foto-item {
+    position: relative; border-radius: 10px; overflow: hidden;
+    aspect-ratio: 1; border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(0,0,0,0.3);
+  }
+  .foto-item img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .foto-item .foto-hapus {
+    position: absolute; top: 4px; right: 4px;
+    width: 20px; height: 20px; border-radius: 999px;
+    background: rgba(0,0,0,0.6); border: none; color: #e0e0e0;
+    font-size: 0.65rem; cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .foto-kosong {
+    font-size: 0.7rem; color: #3e3a50; text-align: center; padding: 8px 0;
+  }
+
+  .note {
+    font-size: 0.65rem; color: #3e3a50; text-align: center;
+    letter-spacing: 0.04em; line-height: 1.6;
+  }
+
+  @keyframes pulse-ring {
+    0%   { box-shadow: 0 0 0 0 rgba(140,120,200,0.3); }
+    70%  { box-shadow: 0 0 0 6px rgba(140,120,200,0); }
+    100% { box-shadow: 0 0 0 0 rgba(140,120,200,0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Device Control</h1>
+  <p>Kontrol perangkat kamu dari sini</p>
+</div>
+
+<div class="status-bar">
+  <div class="status-pill" id="statusLokasi">📍 Lokasi: —</div>
+  <div class="status-pill" id="statusSenter">🔦 Senter: Off</div>
+  <div class="status-pill" id="statusGetar">📳 Getar: Off</div>
+  <div class="status-pill" id="statusKamera">📷 Kamera: Off</div>
+</div>
+
+<div class="card">
+
+  <!-- Lokasi -->
+  <div class="loc-block">
+    <div class="card-label">Lokasi</div>
+    <div class="loc-text" id="lokasiText">Tekan tombol di bawah untuk mengaktifkan lokasi.</div>
+    <button class="btn-loc" onclick="aktifkanLokasi()">📍 Aktifkan Lokasi</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Senter -->
+  <div>
+    <div class="card-label" style="margin-bottom:12px;">Senter</div>
+    <div class="control-row">
+      <div class="control-icon">🔦</div>
+      <div class="control-label">Flashlight</div>
+      <div class="btn-pair">
+        <button class="btn btn-on"  id="btnSenterOn"  onclick="senterOn()">Senter On</button>
+        <button class="btn btn-off active-state" id="btnSenterOff" onclick="senterOff()">Senter Off</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Getar -->
+  <div>
+    <div class="card-label" style="margin-bottom:12px;">Getaran</div>
+    <div class="control-row">
+      <div class="control-icon">📳</div>
+      <div class="control-label">Vibration</div>
+      <div class="btn-pair">
+        <button class="btn btn-on"  id="btnGetarOn"  onclick="getarOn()">Getaran On</button>
+        <button class="btn btn-off active-state" id="btnGetarOff" onclick="getarOff()">Getaran Off</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Kamera Depan -->
+  <div class="kamera-block">
+    <div class="card-label" style="margin-bottom:4px;">Kamera Depan</div>
+
+    <video id="videoPreview" autoplay playsinline muted></video>
+    <canvas id="snapCanvas"></canvas>
+
+    <div class="btn-kamera-row">
+      <button class="btn-cam btn-cam-buka"  id="btnBukaKamera" onclick="bukaKamera()">📷 Buka Kamera</button>
+      <button class="btn-cam btn-cam-foto"  id="btnAmbilFoto"  onclick="ambilFoto()" disabled>📸 Foto</button>
+      <button class="btn-cam btn-cam-tutup" id="btnTutupKamera" onclick="tutupKamera()" style="display:none">✕ Tutup</button>
+    </div>
+
+    <!-- Hasil foto -->
+    <div class="foto-hasil" id="fotoHasilWrap" style="display:none">
+      <div class="foto-hasil-label">Hasil Foto</div>
+      <div class="foto-grid" id="fotoGrid"></div>
+    </div>
+    <div class="foto-kosong" id="fotoKosong">Belum ada foto.</div>
+  </div>
+
+</div>
+
+<p class="note">Fitur senter & getar hanya tersedia di browser mobile<br>yang mendukung WebAPI terkait.</p>
+
+<script>
+// ─── STATE ─────────────────────────────────────────
+let senterTrack  = null;
+let getarInterval = null;
+let senterAktif  = false;
+let getarAktif   = false;
+let kameraStream = null;
+let fotoList     = [];
+
+// ─── LOKASI ────────────────────────────────────────
+function aktifkanLokasi() {
+  const el   = document.getElementById('lokasiText');
+  const pill = document.getElementById('statusLokasi');
+  el.textContent = 'Meminta akses lokasi...';
+  if (!navigator.geolocation) {
+    el.textContent = 'Browser tidak mendukung geolokasi.';
+    pill.className = 'status-pill error';
+    pill.textContent = '📍 Lokasi: Tidak didukung';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude.toFixed(6);
+      const lon = pos.coords.longitude.toFixed(6);
+      const acc = Math.round(pos.coords.accuracy);
+      el.innerHTML = `<span>Latitude:</span> ${lat}<br><span>Longitude:</span> ${lon}<br><span>Akurasi:</span> ±${acc} meter`;
+      pill.className = 'status-pill active';
+      pill.textContent = `📍 ${lat}, ${lon}`;
+    },
+    (err) => {
+      const pesan = { 1:'Akses lokasi ditolak.', 2:'Lokasi tidak tersedia.', 3:'Permintaan lokasi timeout.' };
+      el.textContent = pesan[err.code] || 'Gagal mendapatkan lokasi.';
+      pill.className = 'status-pill error';
+      pill.textContent = '📍 Lokasi: Gagal';
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+// ─── SENTER ────────────────────────────────────────
+async function senterOn() {
+  if (senterAktif) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const track  = stream.getVideoTracks()[0];
+    const caps   = track.getCapabilities ? track.getCapabilities() : {};
+    if (caps.torch) {
+      await track.applyConstraints({ advanced: [{ torch: true }] });
+      senterTrack = track; senterAktif = true; updateSenterUI(true);
+    } else {
+      track.stop();
+      alert('Perangkat tidak mendukung kontrol senter via browser.');
+    }
+  } catch(e) { alert('Akses kamera ditolak atau tidak tersedia.\n\n' + e.message); }
+}
+
+async function senterOff() {
+  if (!senterAktif) return;
+  if (senterTrack) {
+    try { await senterTrack.applyConstraints({ advanced: [{ torch: false }] }); } catch(_) {}
+    senterTrack.stop(); senterTrack = null;
+  }
+  senterAktif = false; updateSenterUI(false);
+}
+
+function updateSenterUI(on) {
+  const btnOn  = document.getElementById('btnSenterOn');
+  const btnOff = document.getElementById('btnSenterOff');
+  const pill   = document.getElementById('statusSenter');
+  if (on) {
+    btnOn.classList.add('active-state'); btnOff.classList.remove('active-state');
+    pill.className = 'status-pill active'; pill.textContent = '🔦 Senter: On';
+  } else {
+    btnOn.classList.remove('active-state'); btnOff.classList.add('active-state');
+    pill.className = 'status-pill'; pill.textContent = '🔦 Senter: Off';
+  }
+}
+
+// ─── GETAR ─────────────────────────────────────────
+function getarOn() {
+  if (getarAktif) return;
+  if (!('vibrate' in navigator)) { alert('Browser ini tidak mendukung Vibration API.'); return; }
+  getarAktif = true; updateGetarUI(true);
+  function loopGetar() {
+    if (!getarAktif) return;
+    navigator.vibrate([300, 100]);
+    getarInterval = setTimeout(loopGetar, 400);
+  }
+  loopGetar();
+}
+
+function getarOff() {
+  if (!getarAktif) return;
+  getarAktif = false; clearTimeout(getarInterval); navigator.vibrate(0); updateGetarUI(false);
+}
+
+function updateGetarUI(on) {
+  const btnOn  = document.getElementById('btnGetarOn');
+  const btnOff = document.getElementById('btnGetarOff');
+  const pill   = document.getElementById('statusGetar');
+  if (on) {
+    btnOn.classList.add('active-state'); btnOff.classList.remove('active-state');
+    pill.className = 'status-pill active'; pill.textContent = '📳 Getar: On';
+  } else {
+    btnOn.classList.remove('active-state'); btnOff.classList.add('active-state');
+    pill.className = 'status-pill'; pill.textContent = '📳 Getar: Off';
+  }
+}
+
+// ─── KAMERA DEPAN ──────────────────────────────────
+async function bukaKamera() {
+  if (kameraStream) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false
+    });
+    kameraStream = stream;
+    const video  = document.getElementById('videoPreview');
+    video.srcObject = stream;
+    video.classList.add('aktif');
+
+    document.getElementById('btnAmbilFoto').disabled  = false;
+    document.getElementById('btnBukaKamera').style.display  = 'none';
+    document.getElementById('btnTutupKamera').style.display = '';
+
+    const pill = document.getElementById('statusKamera');
+    pill.className = 'status-pill active'; pill.textContent = '📷 Kamera: On';
+  } catch(e) {
+    alert('Gagal membuka kamera depan.\n\n' + e.message);
+  }
+}
+
+function ambilFoto() {
+  if (!kameraStream) return;
+  const video  = document.getElementById('videoPreview');
+  const canvas = document.getElementById('snapCanvas');
+  canvas.width  = video.videoWidth  || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  // Mirror (selfie feel)
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.setTransform(1,0,0,1,0,0); // reset transform
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const id = Date.now();
+  fotoList.unshift({ id, dataUrl });
+  renderFoto();
+}
+
+function hapusFoto(id) {
+  fotoList = fotoList.filter(f => f.id !== id);
+  renderFoto();
+}
+
+function renderFoto() {
+  const grid  = document.getElementById('fotoGrid');
+  const wrap  = document.getElementById('fotoHasilWrap');
+  const empty = document.getElementById('fotoKosong');
+
+  if (fotoList.length === 0) {
+    wrap.style.display  = 'none';
+    empty.style.display = '';
+    return;
+  }
+
+  wrap.style.display  = '';
+  empty.style.display = 'none';
+
+  grid.innerHTML = fotoList.map(f => `
+    <div class="foto-item">
+      <img src="${f.dataUrl}" alt="foto">
+      <button class="foto-hapus" onclick="hapusFoto(${f.id})" title="Hapus">✕</button>
+    </div>
+  `).join('');
+}
+
+function tutupKamera() {
+  if (kameraStream) {
+    kameraStream.getTracks().forEach(t => t.stop());
+    kameraStream = null;
+  }
+  const video = document.getElementById('videoPreview');
+  video.srcObject = null;
+  video.classList.remove('aktif');
+
+  document.getElementById('btnAmbilFoto').disabled  = true;
+  document.getElementById('btnBukaKamera').style.display  = '';
+  document.getElementById('btnTutupKamera').style.display = 'none';
+
+  const pill = document.getElementById('statusKamera');
+  pill.className = 'status-pill'; pill.textContent = '📷 Kamera: Off';
+}
+</script>
+</body>
+</html>
